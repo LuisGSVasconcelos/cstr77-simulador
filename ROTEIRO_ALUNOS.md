@@ -96,10 +96,12 @@ No painel lateral **🎛️ Controle do Operador**, marque a caixa:
 
 Ao marcar, o simulador:
 
-- reinicia a planta no **ponto de operação** — nível **65,00 %**, temperatura **110,0 °C**, válvulas em **55 %** e aquecedor em **47 %**;
+- reinicia a planta no **ponto de operação** — nível **65,00 %**, temperatura **110,0 °C**, válvulas em **55 %** e aquecedor **travado em 47,67 %** (é o valor que zera `dT/dt` nesse ponto);
 - **desliga os eventos aleatórios** e o **fim de jogo** (nada de "alguém abriu a válvula" no meio do seu degrau).
 
 Confirme no painel de status: `Nível 65.0 %`, `Temp 110.0 °C`, `Modo MANUAL`. Se não estiver assim, desmarque e marque a caixa novamente.
+
+> No modo ensaio o **aquecedor deixa de ser um controle**: aparece como indicador **`Aquecedor (r) — travado 47.67 %`** e não pode ser alterado. É isso que mantém a temperatura em 110,0 °C durante todo o ensaio — se a temperatura variasse, o balanço de massa do nível continuaria válido, mas a bancada deixaria de ser isotérmica e o ensaio perderia a referência.
 
 > **Por que perturbar perto de 65 %?** Toda função de transferência é uma **linearização** em torno de um ponto de operação. O degrau precisa ser pequeno o bastante para que o processo não saia da região onde o modelo linear vale — e grande o bastante para que o degrau seja visível acima do ruído.
 

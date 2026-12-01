@@ -84,11 +84,22 @@ with st.sidebar:
 
     st.markdown("---")
     st.subheader("🎚️ Válvulas (manual)")
-    u_in = st.slider("Válvula de entrada (n)", 0, 100, int(S.sim.u_in * 100))
-    u_out = st.slider("Válvula de saída (q)", 0, 100, int(S.sim.u_out * 100))
-    u_heat = st.slider("Aquecedor (r)", 0, 100, int(S.sim.u_heat * 100))
+    u_in = st.slider("Válvula de entrada (n)", 0, 100, int(round(S.sim.u_in * 100)),
+                     key=f"uin_{S.semente}")
+    u_out = st.slider("Válvula de saída (q)", 0, 100, int(round(S.sim.u_out * 100)),
+                      key=f"uout_{S.semente}")
+    if S.sim.ensaio:
+        # No ensaio o aquecedor é travado no ponto de operação (dT/dt = 0):
+        # mexer nele tiraria a bancada do estacionário e sujaria a identificação.
+        st.metric("Aquecedor (r) — travado", f"{S.sim.u_heat * 100:.2f} %")
+        u_heat = None
+    else:
+        u_heat = st.slider("Aquecedor (r)", 0, 100, int(round(S.sim.u_heat * 100)),
+                           key=f"uheat_{S.semente}")
     if S.sim.mode == "MANUAL":
-        S.sim.u_in, S.sim.u_out, S.sim.u_heat = u_in / 100, u_out / 100, u_heat / 100
+        S.sim.u_in, S.sim.u_out = u_in / 100, u_out / 100
+        if u_heat is not None:
+            S.sim.u_heat = u_heat / 100
 
     st.markdown("---")
     st.subheader("🎯 Sintonia PID")
