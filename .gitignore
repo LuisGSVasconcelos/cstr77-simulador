@@ -12,3 +12,6 @@ _*.py
 # saidas de depuracao
 _*.out
 _out.txt
+_r.pdf
+_roteiro_pdf.md
+_pc2.py

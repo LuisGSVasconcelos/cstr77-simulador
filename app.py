@@ -25,11 +25,14 @@ st.set_page_config(page_title="OPERAÇÃO TITÃ — CSTR-77", layout="wide")
 S = st.session_state
 
 # ------------------------- estado persistente -------------------------
-def nova_sessao():
+def nova_sessao(ensaio=None):
     """Gera uma semente aleatória única (anti-cópia) e o simulador da sessão."""
+    if ensaio is None:
+        ensaio = bool(getattr(S, "sim", None) is not None and S.sim.ensaio)
+    S.ensaio = ensaio
     S.semente = secrets.token_hex(6)          # Run ID único por sessão
     with contextlib.redirect_stdout(io.StringIO()):
-        S.sim = sim.CSTR77(semente=S.semente)
+        S.sim = sim.CSTR77(semente=S.semente, ensaio=ensaio)
     S.log = []
     S.prev_modo = "MANUAL"
     S.n_ticks = 0
@@ -64,6 +67,17 @@ def alternar_modo(novo):
 # --------------------------- barra lateral ---------------------------
 with st.sidebar:
     st.header("🎛️ Controle do Operador")
+    ensaio_ui = st.checkbox(
+        "🧪 Modo ensaio (identificação)",
+        value=bool(getattr(S.sim, "ensaio", False)),
+        help="Começa no ponto de operação (65 % / 110 °C) e desliga os eventos "
+             "aleatórios — é a bancada para levantar as funções de transferência. "
+             "Ao marcar/desmarcar, uma nova sessão é iniciada.")
+    if ensaio_ui != bool(getattr(S.sim, "ensaio", False)):
+        nova_sessao(ensaio=ensaio_ui)
+        st.rerun()
+    st.caption("🧪 Ensaio: sem perturbações e sem fim de jogo — só a dinâmica."
+               if S.sim.ensaio else "🎮 Jogo: eventos aleatórios e estresse ativos.")
     modo = st.radio("Modo de operação", ["MANUAL", "AUTO"],
                     index=0 if S.sim.mode == "MANUAL" else 1)
     alternar_modo(modo)

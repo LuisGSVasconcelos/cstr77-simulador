@@ -165,9 +165,10 @@ def passo_cstr(N, T, h, u_in, u_out, u_heat, p,
 
 
 class CSTR77:
-    def __init__(self, semente=None):
+    def __init__(self, semente=None, ensaio=False):
         random.seed(semente)                     # corrigido: placa reproduzível
         self.semente = semente
+        self.ensaio = ensaio                     # True = bancada de identificação
         self.h, self.N, self.C, self.T = 0.0, 0.0, 0.0, 25.0
         self.tick = 0
         self.mode = "MANUAL"
@@ -201,7 +202,35 @@ class CSTR77:
         self.hist = {k: [] for k in
                      ("t", "h", "T", "C", "u_in", "u_out", "u_heat",
                       "e_l", "e_t", "stress", "q")}
+        if self.ensaio:
+            self._ponto_de_operacao()
         self._imprime_abertura()
+
+    # ------------------------- modo ensaio -------------------------
+    def _ponto_de_operacao(self, h=0.65, u=0.55, T=110.0):
+        """Leva a planta a um estado estacionário exato (bancada de ensaio).
+
+        h = nível (fração), u = abertura das válvulas (entrada = saída),
+        T = temperatura (°C). A concentração sai do balanço molar e o aquecedor
+        é resolvido por bisseção para dT/dt = 0 no passo seguinte — assim o
+        aluno faz o degrau a partir de uma linha de base realmente plana.
+        """
+        V = h * P["V_max"]
+        q = P["q_max"] * u
+        k = P["k0"] * np.exp(-P["Ea"] / (R_GAS * (T + 273.15)))
+        N = P["C_A0"] * q / (q + k * V) * V
+        lo, hi = 0.0, 1.0
+        for _ in range(80):
+            uh = 0.5 * (lo + hi)
+            _, _, _, T2 = passo_cstr(N, T, h, u, u, uh, P)
+            if T2 > T:
+                hi = uh
+            else:
+                lo = uh
+        self.h, self.N, self.T = h, N, T
+        self.C = N / V
+        self.u_in = self.u_out = u
+        self.u_heat = uh
 
     # ------------------------- interface -------------------------
     def _imprime_abertura(self):
@@ -259,7 +288,7 @@ class CSTR77:
             u_heat_c = max(u_heat_c, 0.0)   # só aquece; sem capacidade de esfriar
             dTc = max(dTc, 12.0)             # jaqueta mais quente
         # novo evento a partir do tick 40 (1 por vez; sem repetir o último)
-        if (self.tick >= 40 and not self.eventos_ativos
+        if (not self.ensaio and self.tick >= 40 and not self.eventos_ativos
                 and random.random() < 0.06):
             ativos = set(self.eventos_ativos)
             proib = ativos | ({self.last_event} if self.last_event else set())
@@ -295,8 +324,10 @@ class CSTR77:
         fora = (abs(e_l) > 10.0) or (abs(e_t) > 15.0)
         # graça de partida: só estressa por fora-da-banda após o tick 25
         incr = 3.0 if (fora and self.tick > 25) else (-1.0 if not fora else 0.0)
+        if self.ensaio:                      # bancada: sem estresse nem fim de jogo
+            incr = 0.0
         # deadline: passou de 10 min ainda em MANUAL
-        if self.mode == "MANUAL" and self.tick > 60:
+        if self.mode == "MANUAL" and self.tick > 60 and not self.ensaio:
             if not self.aviso_deadline:
                 print("  \033[91m⚠️ ALTA VARIAÇÃO\033[0m — O gerente foi avisado! Estabilize logo.")
                 self.aviso_deadline = True
