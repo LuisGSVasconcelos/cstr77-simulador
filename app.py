@@ -84,10 +84,22 @@ with st.sidebar:
 
     st.markdown("---")
     st.subheader("🎚️ Válvulas (manual)")
-    u_in = st.slider("Válvula de entrada (n)", 0, 100, int(round(S.sim.u_in * 100)),
-                     key=f"uin_{S.semente}")
-    u_out = st.slider("Válvula de saída (q)", 0, 100, int(round(S.sim.u_out * 100)),
-                      key=f"uout_{S.semente}")
+    if S.sim.ensaio:
+        # No ensaio o degrau precisa ser exato (55 -> 70 %): clicar na trilha do
+        # slider cai em valores ímpares (68, 69...), então aqui o campo é numérico.
+        u_in = st.number_input("Válvula de entrada (n) [%]", min_value=0, max_value=100,
+                               value=int(round(S.sim.u_in * 100)), step=1,
+                               key=f"uin_{S.semente}")
+        u_out = st.number_input("Válvula de saída (q) [%]", min_value=0, max_value=100,
+                                value=int(round(S.sim.u_out * 100)), step=1,
+                                key=f"uout_{S.semente}")
+        st.caption("Digite o valor exato (ex.: 70) — no ensaio o degrau vai para o CSV "
+                   "e é ele que dá o ganho, então não pode sair torto.")
+    else:
+        u_in = st.slider("Válvula de entrada (n)", 0, 100, int(round(S.sim.u_in * 100)),
+                         key=f"uin_{S.semente}")
+        u_out = st.slider("Válvula de saída (q)", 0, 100, int(round(S.sim.u_out * 100)),
+                          key=f"uout_{S.semente}")
     if S.sim.ensaio:
         # No ensaio o aquecedor é travado no ponto de operação (dT/dt = 0):
         # mexer nele tiraria a bancada do estacionário e sujaria a identificação.

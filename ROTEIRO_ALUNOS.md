@@ -30,7 +30,7 @@ Nesta atividade trabalhamos **apenas com o nível**, porque ele tem uma dinâmic
 | **MV** | Abertura da válvula de **entrada** (alimentação) | `u_entrada` | 0 – 1 | variável manipulada pelo controlador de nível |
 | **DV** | Abertura da válvula de **saída** (descarga) | `u_saida` | 0 – 1 | perturbação de carga (quem abre é o operador da área vizinha) |
 
-> **Atenção às unidades:** os *sliders* do simulador mostram a válvula em **%** (0–100), mas o CSV grava a fração (**0–1**). O app de identificação usa a fração. Não misture as duas escalas nos cálculos.
+> **Atenção às unidades:** as válvulas do simulador aparecem em **%** (0–100) — como *slider* no modo jogo e como **campo numérico** no modo ensaio —, mas o CSV grava a fração (**0–1**). O app de identificação usa a fração. Não misture as duas escalas nos cálculos.
 
 O que você vai obter, no fim, são duas funções de transferência:
 
@@ -117,13 +117,13 @@ Confirme no painel de status: `Nível 65.0 %`, `Temp 110.0 °C`, `Modo MANUAL`. 
 |-------|-------------------|-----------------|----------------|
 | 1 | Modo ensaio marcado | 0 s | nível 65,00 %, T 110,0 °C |
 | 2 | Clique **▶️ Avançar 10 ticks** **3 vezes** | 300 s | linha de base: nível constante |
-| 3 | Arraste **Válvula de entrada (n)** de **55 → 70 %** | 300 s | — |
+| 3 | Digite **Válvula de entrada (n)** em **55 → 70 %** | 300 s | — |
 | 4 | Clique **⏭️ Avançar 30 ticks** **uma vez** | 600 s | nível sobe em rampa |
 | 5 | Volte a **Válvula de entrada** para **55 %** | 600 s | — |
 | 6 | Clique **⏭️ Avançar 30 ticks** **uma vez** | 900 s | nível estabiliza no novo patamar |
 | 7 | Clique **⬇️ Baixar dados (CSV)** e salve como `ensaio_MV.csv` | — | — |
 
-**No passo 3, não clique em nada antes de soltar o slider** — o valor do slider só é aplicado no próximo *rerun*. Solte o slider, confira que o número mudou para 70 e só então avance.
+**No passo 3, confirme o valor antes de avançar** — no ensaio as válvulas são **campos numéricos** (não sliders): digite `70`, aperte **Enter** ou clique fora do campo, e confira que o número ficou em **70**. O valor só entra na planta no *rerun*, então avançar antes disso repetiria o degrau anterior.
 
 ## 6.2 O que você deve ver
 
@@ -149,7 +149,7 @@ Confirme no painel de status: `Nível 65.0 %`, `Temp 110.0 °C`, `Modo MANUAL`. 
 
 1. Clique em **♻️ Reiniciar simulação (novo cenário)**. O modo ensaio é **mantido** e a planta volta a 65,00 %.
 2. **Avançar 10 ticks** 3 vezes (300 s de linha de base).
-3. Arraste **Válvula de saída (q)** de **55 → 70 %**.
+3. Digite **Válvula de saída (q)** em **55 → 70 %** (campo numérico) e confirme com **Enter**.
 4. **⏭️ Avançar 30 ticks** (300 s).
 5. Volte a **Válvula de saída** para **55 %**.
 6. **⏭️ Avançar 30 ticks** (300 s).
