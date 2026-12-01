@@ -155,7 +155,7 @@ Confirme no painel de status: `Nível 65.0 %`, `Temp 110.0 °C`, `Modo MANUAL`. 
 6. **⏭️ Avançar 30 ticks** (300 s).
 7. **⬇️ Baixar dados (CSV)** → salve como `ensaio_DV.csv`.
 
-**O que você deve ver:** nível **65,00 % → 56,0 %** (Δ ≈ **−9 %**), rampa descendente; temperatura sobe ligeiramente (≈ 108,8 °C), porque menos alimentação fria entra no tanque.
+**O que você deve ver:** nível **65,00 % → 56,0 %** (Δ ≈ **−9 %**), rampa descendente; temperatura **cai** ligeiramente para ≈ **108,8 °C** ao final do ensaio, porque mais líquido quente sai pela descarga e é reposto por alimentação a 60 °C.
 
 ---
 
