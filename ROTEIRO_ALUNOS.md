@@ -128,7 +128,7 @@ Confirme no painel de status: `Nível 65.0 %`, `Temp 110.0 °C`, `Modo MANUAL`. 
 ## 6.2 O que você deve ver
 
 - Nível: **65,00 % → 74,0 %** (Δ ≈ **+9 %**), em rampa praticamente reta durante os 300 s do degrau;
-- Temperatura: cai de 110,0 °C para ≈ **107,7 °C**. Isso **não é erro de medição**: mais alimentação fria entrando resfria o reator. É o acoplamento nível → temperatura, e vale mencionar no relatório;
+- Temperatura: cai de 110,0 °C para ≈ **105,4 °C** ao final dos 300 s do degrau (mais alimentação fria entrando resfria o reator); quando a válvula volta a 55 %, ela se recupera e termina o ensaio em ≈ **107,7 °C**. Isso **não é erro de medição**: é o acoplamento nível → temperatura, e vale mencionar no relatório;
 - Após voltar a válvula para 55 %, o nível fica **parado** no novo valor (74 %) — de novo, o integrador não volta sozinho. Anote isso.
 
 ## 6.3 Registro
