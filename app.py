@@ -83,8 +83,33 @@ with st.sidebar:
     alternar_modo(modo)
 
     st.markdown("---")
-    st.subheader("🎚️ Válvulas (manual)")
+    st.subheader("🎚️ Atuadores (manual)")
+    # No ensaio o aluno diz QUAL malha vai identificar: a de nível (válvulas) ou
+    # a de temperatura (aquecedor). O atuador que não está em teste fica travado
+    # no ponto de operação — dois degraus simultâneos não se identificam.
+    alvo_ensaio = "nivel"
     if S.sim.ensaio:
+        escolha = st.radio(
+            "Ensaio para identificar", ["Nível (válvulas)", "Temperatura (aquecedor)"],
+            horizontal=True, key=f"alvo_{S.semente}",
+            help="Nível: mexa nas válvulas, aquecedor travado. "
+                 "Temperatura: mexa no aquecedor, válvulas travadas em 55 %.")
+        alvo_ensaio = "temp" if escolha.startswith("Temperatura") else "nivel"
+
+    u_in = u_out = u_heat = None
+    if S.sim.ensaio and alvo_ensaio == "temp":
+        c1, c2 = st.columns(2)
+        c1.metric("Válvula de entrada (n) — travada", f"{S.sim.u_in * 100:.2f} %")
+        c2.metric("Válvula de saída (q) — travada", f"{S.sim.u_out * 100:.2f} %")
+        u_heat = st.number_input(
+            "Aquecedor (r) [%]", min_value=-100.0, max_value=100.0,
+            value=float(round(S.sim.u_heat * 100, 2)), step=1.0, format="%.2f",
+            key=f"uheat_{S.semente}",
+            help="Percentual bipolar: 47,67 % mantém 110 °C. Digite o valor exato "
+                 "do degrau (ex.: 57.67 = +10 pontos percentuais).")
+        st.caption("Digite o valor exato (ex.: 57.67) e confirme com **Enter** — "
+                   "o degrau vai para o CSV e é ele que dá o ganho.")
+    elif S.sim.ensaio:
         # No ensaio o degrau precisa ser exato (55 -> 70 %): clicar na trilha do
         # slider cai em valores ímpares (68, 69...), então aqui o campo é numérico.
         u_in = st.number_input("Válvula de entrada (n) [%]", min_value=0, max_value=100,
@@ -95,21 +120,19 @@ with st.sidebar:
                                 key=f"uout_{S.semente}")
         st.caption("Digite o valor exato (ex.: 70) — no ensaio o degrau vai para o CSV "
                    "e é ele que dá o ganho, então não pode sair torto.")
+        # Aquecedor travado no ponto de operação (dT/dt = 0): mexer nele tiraria a
+        # bancada do estacionário e sujaria a identificação do nível.
+        st.metric("Aquecedor (r) — travado", f"{S.sim.u_heat * 100:.2f} %")
     else:
         u_in = st.slider("Válvula de entrada (n)", 0, 100, int(round(S.sim.u_in * 100)),
                          key=f"uin_{S.semente}")
         u_out = st.slider("Válvula de saída (q)", 0, 100, int(round(S.sim.u_out * 100)),
                           key=f"uout_{S.semente}")
-    if S.sim.ensaio:
-        # No ensaio o aquecedor é travado no ponto de operação (dT/dt = 0):
-        # mexer nele tiraria a bancada do estacionário e sujaria a identificação.
-        st.metric("Aquecedor (r) — travado", f"{S.sim.u_heat * 100:.2f} %")
-        u_heat = None
-    else:
         u_heat = st.slider("Aquecedor (r)", 0, 100, int(round(S.sim.u_heat * 100)),
                            key=f"uheat_{S.semente}")
     if S.sim.mode == "MANUAL":
-        S.sim.u_in, S.sim.u_out = u_in / 100, u_out / 100
+        if u_in is not None:
+            S.sim.u_in, S.sim.u_out = u_in / 100, u_out / 100
         if u_heat is not None:
             S.sim.u_heat = u_heat / 100
 

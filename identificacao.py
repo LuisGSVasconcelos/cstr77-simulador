@@ -39,14 +39,15 @@ EXPERIMENTOS = {
         "y_col": "T",
         "u_label": "Aquecedor (fração)",
         "y_label": "Temperatura (°C)",
-        "u_base": 0.45,
-        "u_step": 0.55,
-        "n_pre": 15,
+        "u_base": 0.4767,
+        "u_step": 0.5767,
+        "n_pre": 30,
         "n_post": 300,
         "descricao": (
-            "O reator parte em 65 % de nível e 110 °C. Depois de 150 s em regime, "
-            "o aquecedor vai de 45 % para 55 % e fica lá por 3 000 s, até a "
-            "temperatura parar de subir e estabilizar perto de 120 °C."
+            "O reator parte em 65 % de nível e 110 °C, com o aquecedor no "
+            "equilíbrio (47,67 %). Depois de 300 s em regime, o aquecedor vai a "
+            "57,67 % (+10 pontos) e fica lá por 3 000 s, até a temperatura parar "
+            "de subir e estabilizar perto de 123 °C."
         ),
     },
     "nivel_in": {
@@ -99,15 +100,11 @@ def gerar_experimento(chave: str, semente: int = 7) -> dict:
         sim.random.random = lambda: 1.0
 
         with contextlib.redirect_stdout(io.StringIO()):
-            g = sim.CSTR77(semente=semente)
+            g = sim.CSTR77(semente=semente, ensaio=True)
             g.mode = "MANUAL"
-            g.h = 0.65
-            g.C = 0.60
-            g.N = g.C * g.h * sim.P["V_max"]
-            g.T = 110.0
             g.u_in = 0.55
             g.u_out = 0.55
-            g.u_heat = 0.45
+            g.u_heat = cfg.get("u_base", g.u_heat)
 
             # regime inicial
             g.tick_step(cfg["n_pre"])
@@ -595,12 +592,22 @@ def main():
                     lido = ler_csv(up.getvalue())
                     cols = lido["colunas"]
                     nomes = list(cols)
+                    # O CSV do simulador tem 12 colunas; pré-seleciona as que
+                    # costumam ser u e y para o aluno não identificar t_s x t_s.
+                    def _idx(prefs, padrao=0):
+                        for pref in prefs:
+                            if pref in nomes:
+                                return nomes.index(pref)
+                        return padrao
+                    iu = _idx(["u_entrada", "u_saida", "u_aquecedor", "u_heat", "u_in"])
+                    iy = _idx(["nivel_pct", "temp_C", "h", "T"], 1 if len(nomes) > 1 else 0)
+                    if iu == iy:
+                        iu, iy = 0, min(1, len(nomes) - 1)
                     c1, c2 = st.columns(2)
                     with c1:
-                        u_col_nome = st.selectbox("Coluna de ENTRADA (u)", nomes, index=0)
+                        u_col_nome = st.selectbox("Coluna de ENTRADA (u)", nomes, index=iu)
                     with c2:
-                        idx_y = 1 if len(nomes) > 1 else 0
-                        y_col_nome = st.selectbox("Coluna de SAÍDA (y)", nomes, index=idx_y)
+                        y_col_nome = st.selectbox("Coluna de SAÍDA (y)", nomes, index=iy)
                     dados = {
                         "t": lido["t"],
                         "u": cols[u_col_nome],

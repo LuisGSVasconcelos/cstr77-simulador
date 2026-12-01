@@ -57,7 +57,8 @@ Controla o **aquecedor bipolar** `u_heat ∈ [−1, 1]` (positivo aquece, negati
 
 | Ganho | Valor | Justificativa física |
 |---|---|---|
-| **Kp** | 0.20 | A 5 °C de erro → 100 % de potência. A temperatura é lenta (τ ≈ 11 min), então o P precisa dar potência suficiente em degraus. |
+| **Kp** | 0.20 | A 5 °C de erro → 100 % de potência. A temperatura é lenta (τ = 531 s ≈ 8,9 min, medido no ensaio da §10), então o P precisa
+dar potência suficiente em degraus. |
 | **Ki** | 0.03 | Remove o erro de regime e ajusta a **potência de equilíbrio** (a que mantém 110 °C com a reação exotérmica e as perdas da jaqueta). Sem I, a temperatura assenta com offset. |
 | **Kd** | 0.2 | Derivada sobre a medida: antecipa mudanças durante perturbações térmicas (Onda de Calor, Efeito Cafeteira, Falha do Refrigerante) e reduz overshoot. |
 
@@ -226,34 +227,41 @@ streamlit run identificacao.py
 
 | Experimento | Degrau aplicado | Variável observada | Estrutura verdadeira |
 |---|---|---|---|
-| `temp` | `u_heat` 45 % → 55 % (passo, 3 000 s de patamar) | Temperatura (°C) | 1ª ordem pura, **sem** atraso |
-| `nivel_in` | pulso na válvula de entrada (`u_in`) | Nível (%) | **Integrador** |
-| `nivel_out` | pulso na válvula de saída (`u_out`) | Nível (%) | **Integrador**, ganho negativo |
+| `temp` | `u_heat` 47,67 % → 57,67 % (+10 pontos), 300 s de linha de base e 3 000 s de patamar | Temperatura (°C) | 1ª ordem pura, **sem** atraso |
+| `nivel_in` | **pulso** na válvula de entrada (`u_in` 55 % → 70 % → 55 %) | Nível (%) | **Integrador** |
+| `nivel_out` | **pulso** na válvula de saída (`u_out` 55 % → 40 % → 55 %) | Nível (%) | **Integrador**, ganho negativo |
 
-O degrau de temperatura foi limitado a **45 → 55 %** de propósito: em 62 % o reator
-travava em 126,8 °C (limite do modelo) e não formava patamar — sem patamar não há
-como extrair K nem τ.
+O degrau térmico é de **+10 pontos** de propósito. Com +10 a temperatura estabiliza em
+**123,03 °C**; com +20 ela passaria de 130 °C, onde a cinética de Arrhenius deixa de ser
+linear e o ensaio mediria um ganho que não vale na vizinhança do ponto de operação.
+
+O ensaio térmico parte do **ponto de operação do próprio simulador** (`CSTR77(ensaio=True)`,
+`u_heat = u_base`), e não de constantes escritas à mão — assim ele continua coerente com
+`_ponto_de_operacao()` se o professor mexer nos parâmetros da planta.
 
 ### 10.2 Gabarito numérico (medido, ruído do simulador ligado)
 
-| Experimento | Estrutura | Parâmetros corretos | FIT do gabarito | FIT com o *default* do app |
+| Experimento | Estrutura | Parâmetros corretos | FIT do gabarito | R² |
 |---|---|---|---|---|
-| `temp` | 1ª ordem | K = 96,5 · τ = 417 s · θ = 0 | **93,8 %** | 92,9 % |
-| `temp` | 2ª ordem | ωn = 0,0071 · ζ = 1,38 · θ = 10 s | 91,2 % | 38,1 % |
-| `nivel_in` | Integrativo | Ki = 0,200 · θ = 0 | **100,0 %** | 94,7 % |
-| `nivel_in` | 1ª ordem (errada) | K = 801 · τ = 3 528 s · θ = 30 s | 81,9 % | **−131,5 %** |
-| `nivel_out` | Integrativo | Ki = −0,200 · θ = 0 | **100,0 %** | 94,7 % |
+| `temp` | 1ª ordem | **K = 133,6 °C/un · τ = 531,5 s · θ = 0** | **92,66 %** | 0,9946 |
+| `temp` | 2ª ordem | ωn ≈ 0,0038 · ζ ≈ 2,4 · θ = 0 | 91,59 % | 0,9929 |
+| `nivel_in` | Integrativo | Ki = **+0,200** %/(u·s) · θ = 0 | **100,00 %** | 1,0000 |
+| `nivel_in` | 1ª ordem (errada) | K ≈ 800 · τ ≈ 3 500 s | < 90 % | — |
+| `nivel_out` | Integrativo | Ki = **−0,200** %/(u·s) · θ = 0 | **100,00 %** | 1,0000 |
+
+Em °C por **ponto percentual** de aquecedor, o ganho é **1,336 °C/%** — é essa unidade que
+o aluno vai usar na atividade de sintonia, porque o slider do app está em %.
 
 Leitura esperada em sala:
 
 - **Nível → integrador** fecha em 100 %. É a assinatura de um tanque: degrau constante
   na vazão dá rampa no nível, e é isso que a estrutura integrativa reproduz.
-- **Forçar 1ª ordem no nível** despenca (FIT negativo no default). O aluno sente na
-  pele por que a estrutura errada não é só "pior": ela pode não explicar nada.
-- **Temperatura → 1ª ordem** já vem perto do ótimo com os parâmetros de partida;
-  o ganho didático aqui é o **τ** (≈ 400 s), que explica por que o loop térmico é lento.
-- **2ª ordem na temperatura** só empata com ζ > 1 (dois polos reais), ou seja: os dados
-  não sustentam um comportamento subamortecido. Bom momento para discutir
+- **Forçar 1ª ordem no nível** despenca. O aluno sente na pele por que a estrutura
+  errada não é só "pior": ela pode não explicar nada.
+- **Temperatura → 1ª ordem** dá ≈ 92,7 %. Não fecha em 100 % por dois motivos honestos:
+  o ruído do simulador e a **não linearidade da reação** — a própria subida de T acelera
+  o consumo de A e altera o termo de calor gerado ao longo do degrau.
+- **2ª ordem na temperatura** não ganha (91,6 % < 92,7 %). Bom momento para discutir
   **sobreparametrização** — mais parâmetros não significa melhor modelo.
 
 ### 10.3 Regras do gabarito automático (botão "melhor ajuste")
@@ -333,3 +341,94 @@ Consequências para a aula:
 - Quem quiser o gabarito numérico em aula liga o **modo professor**; a turma não vê.
 - Como o sorteio é por sessão, dois alunos lado a lado discutem **procedimento**, não
   valores — é o mesmo princípio da semente por sessão do simulador.
+
+
+---
+
+## 11. A FT de temperatura e a ponte para a atividade de sintonia
+
+Esta seção existe porque a `G_T(s)` **não é um exercício isolado**: ela é o modelo de projeto
+que a turma vai usar na próxima atividade (sintonia do controlador de temperatura). Tudo aqui
+foi medido por execução no simulador, não estimado.
+
+### 11.1 O que o aluno deve entregar
+
+```
+       133,6                       1,336
+G (s) = ------------ [°C/u]   =   ------------ [°C/%]
+ T      531,5 s + 1               531,5 s + 1
+```
+
+| Item | Valor de referência | Tolerância aceitável |
+|---|---|---|
+| Ganho **K** | 133,6 °C/un = **1,336 °C/%** | ±15 % (113–154 °C/un) |
+| Constante de tempo **τ** | **531,5 s** (≈ 8,9 min) | ±20 % (425–640 s) |
+| Atraso **θ** | **0 s** | ≤ 10 s |
+| Estrutura | **1ª ordem** | 2ª ordem só com justificativa e FIT melhor |
+
+### 11.2 Três conferências independentes (para não aceitar qualquer número)
+
+| Fonte | K (°C/un) | τ (s) | Como foi obtido |
+|---|---|---|---|
+| **Ensaio no app**, 1ª ordem, degrau +10 p.p. | **133,6** | **531,5** | mínimos quadrados sobre o CSV; FIT 92,66 %, R² 0,9946, RMSE 0,24 °C |
+| **Linearização numérica** do modelo (2 estados, N e T) | 135,3 | 456 (polo) | jacobiana de `passo_cstr` em h = 0,65 · T = 110 °C · u_heat = 0,477; perturbação 1e-4 |
+| **Caso inerte** (sem reação, conta do balanço) | 93,0 | 454 | K = Q_max/(ρc_p·q + UA) e τ = ρc_p·V/(ρc_p·q + UA) |
+
+Três leituras que valem discussão em sala:
+
+1. **+1,3 % de concordância** entre o ensaio (133,6) e a linearização (135,3) atesta que o
+   ensaio está correto. Se o aluno achar 90 ou 400 °C/un, o ensaio está errado.
+2. **O ganho medido é 44 % maior que o inerte (93)** porque a reação é exotérmica: aquecer
+   aumenta a conversão, que libera mais calor, que aquece mais. Realimentação positiva.
+3. **τ medido (531 s) > τ do polo (456 s)** não é erro: o modelo real é 2ª ordem pouco
+   amortecida (ζ = 0,929, par complexo −0,00219 ± 0,00088 j). A 1ª ordem é um *lumping* que
+   atrasa a resposta para reproduzir a mesma área. É exatamente a resposta da questão 9.
+
+> ⚠️ A fórmula do balanço com concentração congelada (roteiro, §3.4) dá ≈290 °C/un e
+> ≈1 400 s. É **limite superior**, não gabarito: superestima porque supõe que A não é
+> consumido mais rápido ao aquecer. Aceite a resposta do aluno se ele identificar isso.
+
+### 11.3 Sintonia clássica a partir da FT (com bias)
+
+Para um PI com *feedforward* do ponto de operação — u = u_op + Kc·(e + (1/τ_I)·∫e dt) — a
+regra IMC/SIMC para 1ª ordem com θ = 0 é **Kc = τ / (K·λ)** e **τ_I = τ**. Testei as três
+escolhas de λ no simulador (degrau de setpoint 110 → 115 °C, 3 400 s):
+
+| λ | Kc (%/°C) | τ_I (s) | Erro final | Overshoot | Acomodação | Saturação do aquecedor |
+|---|---|---|---|---|---|---|
+| **τ (conservador)** | **0,75** | 531 | 0,00 °C | 10,6 % | **180 s** | **1,5 %** |
+| τ/2 | 1,50 | 531 | 0,52 °C | 14,7 % | não assenta | **50,9 %** |
+| τ/3 | 2,25 | 531 | 0,80 °C | 16,5 % | não assenta | **50,9 %** |
+
+Lição central: **λ = τ é o único que não satura**. Dobrar o ganho deixa o aquecedor metade do
+tempo em 95 % de potência e o laço nunca assenta — o modelo linear não vê o limite do atuador.
+Isso é o que o aluno precisa descobrir sozinho no jogo.
+
+### 11.4 Aviso importante: o PID do jogo é posicional, **sem bias**
+
+No simulador, `pid_t` escreve `u_heat` **direto** (out = Kp·e + I − Kd·dPV/dt), sem somar o
+ponto de operação. Então o termo integral é quem carrega os ~47,7 % de potência de equilíbrio —
+e a sintonia ótima **não** obedece a τ_I = τ. Varredura medida (36 pares, degrau 110 → 115 °C,
+3400 s):
+
+| Sintonia (Kp / Ki / Kd) | IAE (°C·s) | Acomodação | Saturação | Oscilação (°C/tick) |
+|---|---|---|---|---|
+| 2,0 / 0,8 / 0 — **padrão do jogo** | 1 801 | não assenta | 50 % | 1,01 |
+| 0,05 / 0,005 / 0 — subsintonia | 498 | 510 s | 0,3 % | 0,030 |
+| **0,20 / 0,03 / 0,2 — gabarito (§3)** | **126** | **90 s** | **0 %** | **0,000** |
+| 0,40 / 0,05 / 0 — varredura (mínimo IAE) | 99 | 50 s | 1 % | 0,000 |
+
+Repare que τ_I = Kp/Ki = 6,7 s, muito menor que 531 s. Não é incoerência: **o integral está
+fazendo o papel de bias**, não de ação integral clássica. Se um aluno chegar em
+Kp = 0,2 / Ki = 0,03 por tentativa, ele acertou o número — mas o relatório só vale nota cheia
+se ele explicar *por que* o Ki é grande em relação ao τ da planta.
+
+### 11.5 Como corrigir a próxima atividade (rubrica curta)
+
+1. **Modelo** (2,0): K e τ dentro da tolerância da §11.1, com o CSV e o gráfico do ajuste.
+2. **Diagnóstico** (2,0): identifica que o ganho > 93 °C/un vem da reação e que τ é *lumping*.
+3. **Projeto** (3,0): apresenta Kc e τ_I calculados pela regra, com a conta visível.
+4. **Ensaio fechado** (2,0): testa no jogo, reporta IAE, acomodação e saturação.
+5. **Honestidade** (1,0): reconhece que o PID do jogo é posicional sem bias (τ_I ≠ τ).
+
+Quem entregar só "Kp = 0,2 porque deu certo" fica com no máximo 5,0.
